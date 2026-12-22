@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campfire Stories · Player stats</title>
+<meta name="claude:search" content="Player stats and leaderboard for the Campfire Stories DayZ server: search your name to see kills, deaths, distance, best shot and quest progress, or browse top-ten tabs. Dark campfire-orange scoreboard style.">
+<style>
+:root{--bg:#141210;--card:#1d1a17;--card2:#24201c;--line:#36302a;--text:#efe8de;--muted:#a89c8c;--ember:#e8873a;--ember2:#f3b36b;--good:#7fbf6a;--gold:#d9a441;--silver:#a7a7a7;--bronze:#b06a3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1040px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.kicker{margin:0;color:var(--ember2);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h1{margin:2px 0 0;font-size:30px;font-weight:600}
+.sub{margin:2px 0 0;color:var(--muted);font-size:14px}
+.search{display:flex;gap:8px}
+input{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px;font-size:15px;width:220px}
+input:focus{outline:2px solid var(--ember);outline-offset:1px}
+button{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+button:hover{border-color:var(--ember)}
+button.go{background:var(--ember);border-color:var(--ember);color:#1a1209;font-weight:600}
+.banner{background:#3a2a12;border:1px solid #6b4a1c;color:var(--ember2);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:16px}
+.msg{min-height:20px;font-size:14px;color:var(--ember2);margin:-6px 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.tabs button[aria-pressed="true"]{background:var(--ember);border-color:var(--ember);color:#1a1209;font-weight:600}
+.intro{color:var(--muted);font-size:14px;margin:0 0 12px}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.pc:hover{border-color:var(--ember)}
+.pc .pl{font-size:13px;color:var(--muted)}.pc .nm{font-weight:600;margin-top:2px}.pc .vl{font-size:24px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{color:var(--muted);font-weight:500;text-align:left;padding:8px 6px;font-size:13px}
+td{padding:9px 6px;border-top:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--card)}
+tr.me td{background:#3a2a12}
+.r{text-align:right}.m{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px}
+.who{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.av{width:48px;height:48px;border-radius:50%;background:#3a2a12;color:var(--ember2);display:flex;align-items:center;justify-content:center;font-weight:600}
+.who .n{font-size:20px;font-weight:600}.who .s{color:var(--muted);font-size:14px}
+.close{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mt{background:var(--card2);border-radius:10px;padding:12px}
+.mt .l{font-size:13px;color:var(--muted)}.mt .v{font-size:22px;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:16px;font-size:15px}
+.cols h3{margin:0 0 6px;font-size:15px;font-weight:600}
+.cols table td{padding:5px 0}
+.val{color:var(--gold)}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+@media (max-width:600px){.pod{grid-template-columns:1fr}input{width:100%}.search{width:100%}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+<div><p class="kicker">Campfire Stories · Alteria</p><h1>Player stats</h1><p class="sub" id="upd">Loading…</p></div>
+<form class="search" id="sf" autocomplete="off"><label for="q" style="position:absolute;left:-9999px">Find your name</label><input id="q" list="names" placeholder="Find your name" aria-describedby="msg"><datalist id="names"></datalist><button class="go" type="submit">My stats</button></form>
+</header>
+<div class="banner" id="sample" hidden>Sample data: these players and numbers are made up until the server is connected.</div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<section class="card" id="pcard" hidden aria-live="polite"></section>
+<nav class="tabs" id="tabs" aria-label="Leaderboard categories"></nav>
+<p class="intro" id="intro"></p>
+<div class="pod" id="pod"></div>
+<table><thead><tr id="hd"></tr></thead><tbody id="rows"></tbody></table>
+<footer>Stats update every few minutes.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>Math.round(v).toLocaleString();
+const life=m=>Math.floor(m/60)+" h "+(m%60)+" m";
+const date=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"–";
+const LIVE="https://campfire-stories---alteria-default-rtdb.firebaseio.com/stats.json";
+const kpd=p=>p.ai/Math.max(1,p.deaths);
+let D={players:[]},cur="ai",me=null;
+const TABS=[
+ {k:"ai",t:"AI killed",v:p=>p.ai,f:num},
+ {k:"shot",t:"Best shot",v:p=>p.bestShot?p.bestShot.m:0,f:v=>num(v)+" m"},
+ {k:"dist",t:"Distance",v:p=>p.distKm,f:v=>num(v)+" km"},
+ {k:"z",t:"Zombies",v:p=>p.zombies,f:num},
+ {k:"an",t:"Animals",v:p=>p.animals,f:num},
+ {k:"life",t:"Longest life",v:p=>p.longestLifeMin,f:life},
+ {k:"kd",t:"Kills per death",v:kpd,f:v=>v.toFixed(1)},
+ {k:"deal",t:"Dealers",intro:"Estimated total weight of drugs each player has sold to the dealers.",v:p=>p.drugsKg||0,f:v=>v.toFixed(1)+" kg",only:p=>p.drugsKg>0,col:"Drugs sold (est.)",noSide:true},
+ {k:"qst",t:"Quest",intro:"Where each player is in the quest line, furthest along first.",v:p=>p.quest?p.quest.n:0,f:v=>"Quest "+v+" of "+D.questTotal,side:["Current quest",p=>esc(p.quest?p.quest.title:"")],tie:(a,b)=>a.playedH-b.playedH},
+ {k:"val",t:"Valhalla",intro:"Everyone who has finished the Viking quest line, in the order they reached Valhalla."}
+];
+function rank(t){let a=D.players.filter(t.only||(()=>true));a.sort((x,y)=>t.v(y)-t.v(x)||(t.tie?t.tie(x,y):0));return a;}
+function podCard(i,p,val){return `<div class="pc" role="button" tabindex="0" data-n="${esc(p.name)}"><div class="pl"><span style="color:${["var(--gold)","var(--silver)","var(--bronze)"][i]}">&#9679;</span> ${i+1}${["st","nd","rd"][i]}</div><div class="nm">${esc(p.name)}</div><div class="vl">${val}</div></div>`;}
+function draw(){
+ $("tabs").innerHTML=TABS.map(t=>`<button type="button" data-k="${t.k}" aria-pressed="${t.k===cur}">${t.t}</button>`).join("");
+ const t=TABS.find(x=>x.k===cur);$("intro").textContent=t.intro||"";
+ if(cur==="val"){const v=D.players.filter(p=>p.valhalla).sort((a,b)=>a.valhalla.date.localeCompare(b.valhalla.date));
+  $("pod").innerHTML=v.slice(0,3).map((p,i)=>podCard(i,p,`<span class="val" style="font-size:16px">${date(p.valhalla.date)}</span>`)).join("");
+  $("hd").innerHTML='<th style="width:44px">#</th><th>Player</th><th class="r">Reached Valhalla</th><th class="r">Time taken</th>';
+  $("rows").innerHTML=v.length?v.map((p,i)=>`<tr data-n="${esc(p.name)}" class="${p===me?"me":""}"><td>${i+1}</td><td>${esc(p.name)}</td><td class="r val">${date(p.valhalla.date)}</td><td class="r m">${p.valhalla.playedH} h played</td></tr>`).join(""):'<tr><td colspan="4" class="m">Nobody has reached Valhalla yet.</td></tr>';
+ } else {const a=rank(t);
+  $("pod").innerHTML=a.slice(0,3).map((p,i)=>podCard(i,p,t.f(t.v(p)))).join("");
+  const side=t.side||["Played",p=>p.playedH+" h"];
+  $("hd").innerHTML=`<th style="width:44px">#</th><th>Player</th><th class="r">${t.col||t.t}</th>`+(t.noSide?"":`<th class="r">${side[0]}</th>`);
+  $("rows").innerHTML=a.length?a.map((p,i)=>`<tr data-n="${esc(p.name)}" class="${p===me?"me":""}"><td>${i+1}</td><td>${esc(p.name)}</td><td class="r">${t.f(t.v(p))}</td>`+(t.noSide?"":`<td class="r m">${side[1](p)}</td>`)+`</tr>`).join(""):'<tr><td colspan="4" class="m">Nobody yet.</td></tr>';}
+}
+function showPlayer(p){me=p;const c=$("pcard");c.hidden=false;
+ const ini=p.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+ const by=(Array.isArray(p.aiBy)?p.aiBy.map(c=>[c.n,c.k]):Object.entries(p.aiBy||{})).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td class="m">${esc(k)}</td><td class="r">${num(v)}</td></tr>`).join("");
+ const bs=p.bestShot;const ev=p.events||{};
+ c.innerHTML=`<div class="who"><div class="av">${esc(ini)}</div><div><div class="n">${esc(p.name)}</div><div class="s">Last seen ${date(p.lastSeen)} · ${p.playedH} h played${p.valhalla?' · <span class="val">Reached Valhalla</span>':""}</div></div><button class="close" type="button" id="cls">Close</button></div>
+ <div class="grid">
+ ${[["AI killed",num(p.ai)],["Zombies killed",num(p.zombies)],["Animals killed",num(p.animals)],["Deaths",num(p.deaths)],["Kills per death",kpd(p).toFixed(1)],["Distance travelled",num(p.distKm)+" km"],["Best shot",bs?num(bs.m)+" m":"–"],["Longest life",life(p.longestLifeMin)],["Drugs sold (est.)",(p.drugsKg||0).toFixed(1)+" kg"],["Quest",p.quest?p.quest.n+" of "+D.questTotal:"–"]].map(([l,v])=>`<div class="mt"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("")}
+ </div>
+ <div class="cols">
+ <div><h3>Best shot</h3><p class="m" style="margin:0">${bs?`${num(bs.m)} m with ${esc(bs.weapon)} on ${esc(bs.target)} ${esc(bs.place)}, ${date(bs.date)}`:"No gun kills yet."}</p>
+ <h3 style="margin-top:14px">Events</h3><table><tr><td class="m">Convoys cleared</td><td class="r">${ev.convoys||0}</td></tr><tr><td class="m">Airdrops looted</td><td class="r">${ev.airdrops||0}</td></tr><tr><td class="m">Heli crashes looted</td><td class="r">${ev.helis||0}</td></tr></table></div>
+ <div><h3>Kills by AI type</h3><table>${by||'<tr><td class="m">None yet</td></tr>'}</table>
+ <h3 style="margin-top:14px">Top weapon</h3><p class="m" style="margin:0">${p.topWeapon?esc(p.topWeapon.name)+" · "+num(p.topWeapon.kills)+" kills":"–"}</p>
+ <h3 style="margin-top:14px">Current quest</h3><p class="m" style="margin:0">${p.quest?"Quest "+p.quest.n+": "+esc(p.quest.title):"–"}</p></div>
+ </div>`;
+ $("cls").onclick=()=>{c.hidden=true;me=null;draw();};
+ draw();c.scrollIntoView({behavior:"smooth",block:"start"});}
+function find(name){const v=name.trim().toLowerCase();if(!v){$("msg").textContent="Type your name first.";return;}
+ const p=D.players.find(x=>x.name.toLowerCase()===v)||D.players.find(x=>x.name.toLowerCase().startsWith(v));
+ if(!p){$("msg").textContent="No player called \""+name.trim()+"\" yet. Names show up after your first few minutes on the server.";return;}
+ $("msg").textContent="";showPlayer(p);}
+$("sf").onsubmit=e=>{e.preventDefault();find($("q").value);};
+$("q").oninput=()=>{$("msg").textContent="";};
+document.addEventListener("click",e=>{const b=e.target.closest("#tabs button");if(b){cur=b.dataset.k;draw();return;}const r=e.target.closest("[data-n]");if(r){const p=D.players.find(x=>x.name===r.dataset.n);if(p)showPlayer(p);}});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".pc")){e.preventDefault();e.target.click();}});
+const load=u=>fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{if(!d)throw 0;return d;});
+load(LIVE).catch(()=>load("stats.json")).then(d=>{d.players=(d.players||[]).filter(p=>p&&p.name);d.players.forEach(p=>{p.ai=p.ai||0;p.zombies=p.zombies||0;p.animals=p.animals||0;p.deaths=p.deaths||0;p.distKm=p.distKm||0;p.longestLifeMin=p.longestLifeMin||0;p.playedH=p.playedH||0;});D=d;
+ $("sample").hidden=!d.sample;
+ $("upd").textContent="Updated "+new Date(d.updated).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})+" · "+d.players.length+" players";
+ $("names").innerHTML=d.players.map(p=>`<option value="${esc(p.name)}">`).join("");
+ draw();}).catch(()=>{$("upd").textContent="No stats yet. They appear a few minutes after the server starts sending them.";});
+</script>
+</body>
+</html>
