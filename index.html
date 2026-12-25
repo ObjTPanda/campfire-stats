@@ -82,8 +82,8 @@ const TABS=[
  {k:"z",t:"Zombies",v:p=>p.zombies,f:num},
  {k:"an",t:"Animals",v:p=>p.animals,f:num},
  {k:"life",t:"Longest life",v:p=>p.longestLifeMin,f:life},
- {k:"kd",t:"Kills per death",v:kpd,f:v=>v.toFixed(1)},
- {k:"deal",t:"Dealers",intro:"Estimated total weight of drugs each player has sold to the dealers.",v:p=>p.drugsKg||0,f:v=>v.toFixed(1)+" kg",only:p=>p.drugsKg>0,col:"Drugs sold (est.)",noSide:true},
+ {k:"kd",t:"Kills per death",intro:"Each player's kill-to-death ratio: AI killed divided by deaths.",col:"K/D ratio",v:kpd,f:v=>v.toFixed(2)},
+ {k:"deal",t:"Dealers",intro:"Estimated total weight of drugs each player has sold to the dealers.",v:p=>p.drugsKg||0,f:v=>v.toFixed(2)+" kg",only:p=>p.drugsKg>0,col:"Drugs sold (est.)",noSide:true},
  {k:"qst",t:"Quest",intro:"Where each player is in the quest line, furthest along first.",v:p=>p.quest?p.quest.n:0,f:v=>"Quest "+v+" of "+D.questTotal,side:["Current quest",p=>esc(p.quest?p.quest.title:"")],tie:(a,b)=>a.playedH-b.playedH},
  {k:"val",t:"Valhalla",intro:"Everyone who has finished the Viking quest line, in the order they reached Valhalla."}
 ];
@@ -108,7 +108,7 @@ function showPlayer(p){me=p;const c=$("pcard");c.hidden=false;
  const bs=p.bestShot;const ev=p.events||{};
  c.innerHTML=`<div class="who"><div class="av">${esc(ini)}</div><div><div class="n">${esc(p.name)}</div><div class="s">Last seen ${date(p.lastSeen)} · ${p.playedH} h played${p.valhalla?' · <span class="val">Reached Valhalla</span>':""}</div></div><button class="close" type="button" id="cls">Close</button></div>
  <div class="grid">
- ${[["AI killed",num(p.ai)],["Zombies killed",num(p.zombies)],["Animals killed",num(p.animals)],["Deaths",num(p.deaths)],["Kills per death",kpd(p).toFixed(1)],["Distance travelled",num(p.distKm)+" km"],["Best shot",bs?num(bs.m)+" m":"–"],["Longest life",life(p.longestLifeMin)],["Drugs sold (est.)",(p.drugsKg||0).toFixed(1)+" kg"],["Quest",p.quest?p.quest.n+" of "+D.questTotal:"–"]].map(([l,v])=>`<div class="mt"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("")}
+ ${[["AI killed",num(p.ai)],["Zombies killed",num(p.zombies)],["Animals killed",num(p.animals)],["Deaths",num(p.deaths)],["Kills per death",kpd(p).toFixed(2)],["Distance travelled",num(p.distKm)+" km"],["Best shot",bs?num(bs.m)+" m":"–"],["Longest life",life(p.longestLifeMin)],["Drugs sold (est.)",(p.drugsKg||0).toFixed(2)+" kg"],["Quest",p.quest?p.quest.n+" of "+D.questTotal:"–"]].map(([l,v])=>`<div class="mt"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("")}
  </div>
  <div class="cols">
  <div><h3>Best shot</h3><p class="m" style="margin:0">${bs?`${num(bs.m)} m with ${esc(bs.weapon)} on ${esc(bs.target)} ${esc(bs.place)}, ${date(bs.date)}`:"No gun kills yet."}</p>
